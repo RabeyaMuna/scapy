@@ -13,146 +13,177 @@ permissions:
 jobs:
   health:
     name: Code health check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
     - name: Checkout Scapy
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
+
     - name: Setup Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v6
       with:
         python-version: '3.12'
+
     - name: Install tox
       run: pip install tox
+
     - name: Run flake8 tests
       run: tox -e flake8
+
     - name: Run codespell
       run: tox -e spell
+
     - name: Run twine check
       run: tox -e twine
+
     - name: Run gitarchive check
       run: tox -e gitarchive
+
   docs:
     # 'runs-on' and 'python-version' should match the ones defined in .readthedocs.yml
     name: Build doc
     runs-on: ubuntu-22.04
     steps:
     - name: Checkout Scapy
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
+
     - name: Setup Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v6
       with:
         python-version: '3.12'
+
     - name: Install tox
       run: pip install tox
+
     - name: Build docs
       run: tox -e docs
+
   spdx:
     name: Check SPDX identifiers
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
     - name: Checkout Scapy
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
+
     - name: Launch script
       run: bash scapy/tools/check_spdx.sh
+
   mypy:
     name: Type hints check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
     - name: Checkout Scapy
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
+
     - name: Setup Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v6
       with:
         python-version: '3.12'
+
     - name: Install tox
       run: pip install tox
+
     - name: Run mypy
       run: tox -e mypy
 
   utscapy:
-    name: ${{ matrix.os }} ${{ matrix.installmode }} ${{ matrix.python }} ${{ 
-      matrix.mode }} ${{ matrix.flags }}
+    name: ${{ matrix.os }} ${{ matrix.installmode }} ${{ matrix.python }} ${{ matrix.mode }} ${{ matrix.flags }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     continue-on-error: ${{ matrix.allow-failure == 'true' }}
+
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        os: [ubuntu-22.04]
         python: ['3.8', '3.9', '3.10', '3.11', '3.12']
         mode: [non_root]
         installmode: ['']
         flags: [' -K scanner']
         allow-failure: ['false']
+
         include:
           # Python 3.7
         - os: ubuntu-22.04
           python: '3.7'
           mode: non_root
           flags: ' -K scanner'
-          # Linux root tests on last version
-        - os: ubuntu-latest
+
+          # Linux root tests on latest Python
+        - os: ubuntu-22.04
           python: '3.13'
           mode: root
           flags: ' -K scanner'
+
           # PyPy tests: root only
-        - os: ubuntu-latest
+        - os: ubuntu-22.04
           python: pypy3.9
           mode: root
           flags: ' -K scanner'
+
           # Libpcap test
-        - os: ubuntu-latest
+        - os: ubuntu-22.04
           python: '3.13'
           mode: root
           installmode: libpcap
           flags: ' -K scanner'
+
           # macOS tests
-        - os: macos-14
+        - os: macos-15
           python: '3.13'
           mode: both
           flags: ' -K scanner'
-          # windows tests
+
+          # Windows tests
         - os: windows-latest
           python: '3.13'
           mode: root
           flags: ' -K scanner'
+
           # Scanner tests
-        - os: ubuntu-latest
+        - os: ubuntu-22.04
           python: '3.13'
           mode: root
           allow-failure: 'true'
           flags: ' -k scanner'
-        - os: macos-14
+
+        - os: macos-15
           python: '3.13'
           mode: both
           allow-failure: 'true'
           flags: ' -k scanner'
+
         - os: windows-latest
           python: '3.13'
           mode: both
           allow-failure: 'true'
           flags: ' -k scanner'
+
     steps:
     - name: Checkout Scapy
-      uses: actions/checkout@v4
-        # Codecov requires a fetch-depth > 1
+      uses: actions/checkout@v5
+      # Codecov requires a fetch-depth > 1
       with:
         fetch-depth: 2
+
     - name: Setup Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v6
       with:
         python-version: ${{ matrix.python }}
+
     - name: Install Tox and any other packages (linux/osx)
       run: ./.config/ci/install.sh ${{ matrix.installmode }}
-      if: ${{ ! contains(matrix.os, 'windows') }}
+      if: ${{ !contains(matrix.os, 'windows') }}
+
     - name: Install Tox and any other packages (win)
       run: ./.config/ci/install.ps1
       if: ${{ contains(matrix.os, 'windows') }}
+
     - name: Run Tox (linux/osx)
       run: ./.config/ci/test.sh ${{ matrix.python }} ${{ matrix.mode }}
       env:
         UT_FLAGS: ${{ matrix.flags }}
-      if: ${{ ! contains(matrix.os, 'windows') }}
+      if: ${{ !contains(matrix.os, 'windows') }}
+
     - name: Run Tox (win)
       run: ./.config/ci/test.ps1 ${{ matrix.python }}
       env:
@@ -161,37 +192,43 @@ jobs:
 
   cryptography:
     name: pyca/cryptography test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
+
     - name: Setup Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v6
       with:
         python-version: '3.12'
+
     - name: Install tox
       run: pip install tox
+
     # pyca/cryptography's CI installs cryptography
     # then runs the tests. We therefore didn't include it in tox
     - name: Install cryptography
       run: pip install cryptography
+
     - name: Run tests
       run: tox -e cryptography
 
   # CODE-QL
   analyze:
     name: CodeQL analysis
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     permissions:
       security-events: write
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
       with:
         fetch-depth: 2
+
     - name: Initialize CodeQL
       uses: github/codeql-action/init@v3
       with:
         languages: python
+
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v3
