@@ -78,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        os: [ubuntu-24.04]
         python: ['3.8', '3.9', '3.10', '3.11', '3.12']
         mode: [non_root]
         installmode: ['']
@@ -91,23 +91,23 @@ jobs:
           mode: non_root
           flags: ' -K scanner'
           # Linux root tests on last version
-        - os: ubuntu-latest
+        - os: ubuntu-24.04
           python: '3.13'
           mode: root
           flags: ' -K scanner'
           # PyPy tests: root only
-        - os: ubuntu-latest
+        - os: ubuntu-24.04
           python: pypy3.10
           mode: root
           flags: ' -K scanner'
           # Libpcap test
-        - os: ubuntu-latest
+        - os: ubuntu-24.04
           python: '3.13'
           mode: root
           installmode: libpcap
           flags: ' -K scanner'
           # macOS tests
-        - os: macos-14
+        - os: macos-15-intel
           python: '3.13'
           mode: both
           flags: ' -K scanner'
@@ -117,12 +117,16 @@ jobs:
           mode: root
           flags: ' -K scanner'
           # Scanner tests
-        - os: ubuntu-latest
+        - os: ubuntu-24.04
           python: '3.13'
           mode: root
           allow-failure: 'true'
           flags: ' -k scanner'
-        - os: macos-14
+        - os: ubuntu-24.04
+          python: pypy3.10
+          mode: root
+          flags: ' -k scanner'
+        - os: macos-15-intel
           python: '3.13'
           mode: both
           allow-failure: 'true'
@@ -135,9 +139,6 @@ jobs:
     steps:
     - name: Checkout Scapy
       uses: actions/checkout@v4
-        # Codecov requires a fetch-depth > 1
-      with:
-        fetch-depth: 2
     - name: Setup Python
       uses: actions/setup-python@v5
       with:
@@ -158,7 +159,6 @@ jobs:
       env:
         UT_FLAGS: ${{ matrix.flags }}
       if: ${{ contains(matrix.os, 'windows') }}
-
   cryptography:
     name: pyca/cryptography test
     runs-on: ubuntu-latest
@@ -190,8 +190,8 @@ jobs:
       with:
         fetch-depth: 2
     - name: Initialize CodeQL
-      uses: github/codeql-action/init@v3
+      uses: github/codeql-action/init@v4
       with:
         languages: python
     - name: Perform CodeQL Analysis
-      uses: github/codeql-action/analyze@v3
+      uses: github/codeql-action/analyze@v4
